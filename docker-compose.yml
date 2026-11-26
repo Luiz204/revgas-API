@@ -1,0 +1,25 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: revgas
+      POSTGRES_PASSWORD: revgas
+      POSTGRES_DB: revgas_pedidos
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U revgas"]
+      interval: 3s
+      retries: 10
+
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://revgas:revgas@db:5432/revgas_pedidos
+    ports: ["3333:3333"]
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  pgdata:

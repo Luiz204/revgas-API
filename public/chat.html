@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Simulador de canal · RevGás Pedidos</title>
+<style>
+  :root { --bg:#eef0f3; --ink:#1d2433; --muted:#6b7385; --line:#e3e6eb; --green:#1f8a5b; --chat:#efeae2; --in:#fff; --out:#d9fdd3; --brand:#e5531a; --mono: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; }
+  .wrap { display:grid; grid-template-columns: 420px 1fr; gap: 28px; padding: 24px 28px; max-width: 1400px; margin: 0 auto; align-items: start; }
+  .phone { background:#111; border-radius: 38px; padding: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.18); }
+  .screen { background: var(--chat); border-radius: 28px; overflow: hidden; height: 820px; display:flex; flex-direction:column; }
+  .top { background: var(--green); color:#fff; padding: 16px 18px 12px; display:flex; gap:12px; align-items:center; }
+  .top .av { width:40px; height:40px; border-radius:50%; background:#fff; color:var(--brand); display:grid; place-items:center; font-weight:800; }
+  .top b { display:block; font-size:16px; } .top small { opacity:.85; font-size:12.5px; }
+  .msgs { flex:1; overflow:auto; padding: 14px 12px 8px; display:flex; flex-direction:column; gap:6px; scroll-behavior:smooth; }
+  .b { max-width: 82%; padding: 8px 11px 6px; border-radius: 10px; white-space: pre-wrap; box-shadow: 0 1px 1px rgba(0,0,0,.08); animation: in .2s ease; font-size: 15px; }
+  .b.in { background: var(--in); align-self:flex-start; border-top-left-radius: 2px; }
+  .b.out { background: var(--out); align-self:flex-end; border-top-right-radius: 2px; }
+  .b .t { display:block; text-align:right; font-size:11px; color:#8a8f99; margin-top:2px; }
+  .btns { display:flex; flex-direction:column; gap:6px; align-self:flex-start; width: 82%; margin-bottom: 4px; animation: in .2s ease; }
+  .btns button { background:#fff; border:0; border-radius:10px; padding:10px 12px; color: #0a7cba; font: 600 14.5px system-ui, sans-serif; cursor:pointer; box-shadow: 0 1px 1px rgba(0,0,0,.08); text-align:center; }
+  .btns button:hover { background:#f6f8fa; } .btns button:disabled { color:#9aa3ae; cursor:default; }
+  .form { background:#fff; border-radius:10px; padding:10px; display:grid; gap:7px; width: 86%; box-shadow: 0 1px 1px rgba(0,0,0,.08); }
+  .form input { border:1px solid var(--line); border-radius:8px; padding:9px 10px; font:inherit; }
+  .form button { background: var(--green); color:#fff; border:0; border-radius:8px; padding:9px; font-weight:600; cursor:pointer; }
+  .typing { align-self:flex-start; background:#fff; border-radius:10px; padding:8px 12px; color:#8a8f99; font-size:13px; }
+  .bar { padding: 10px; background:#f0f2f5; display:flex; gap:8px; }
+  .bar input { flex:1; border:0; border-radius:20px; padding:10px 14px; font:inherit; }
+  .bar button { border:0; background: var(--green); color:#fff; border-radius:20px; padding: 0 16px; font-weight:600; cursor:pointer; }
+  .side { display:grid; gap:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius: 14px; }
+  .card h2 { margin:0; padding: 12px 16px; font-size:12.5px; letter-spacing:.05em; text-transform:uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
+  .cfg { padding: 14px 16px; display:grid; grid-template-columns: 1fr 1fr auto; gap:10px; align-items:end; }
+  .cfg label { font-size:12px; color:var(--muted); display:grid; gap:4px; }
+  .cfg input, .cfg select { border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:inherit; }
+  .cfg button { background: var(--brand); color:#fff; border:0; border-radius:8px; padding:9px 16px; font-weight:600; cursor:pointer; }
+  .log { font: 13px/1.5 var(--mono); padding: 10px 16px 14px; max-height: 640px; overflow:auto; }
+  .call { border-bottom: 1px dashed var(--line); padding: 7px 0; animation: in .2s ease; }
+  .call .l1 { display:flex; gap:10px; align-items:baseline; }
+  .m { font-weight:700; width: 44px; } .m.GET { color:#2563c9; } .m.POST { color:#16834a; }
+  .p { flex:1; color: var(--ink); } .s { font-weight:700; } .s.ok { color:#16834a; } .s.err { color:#c0392b; }
+  .call pre { margin: 4px 0 0 54px; white-space: pre-wrap; color: var(--muted); font-size: 12px; max-height: 120px; overflow: hidden; }
+  .note { padding: 12px 16px; color: var(--muted); font-size: 13.5px; }
+  @keyframes in { from { opacity:0; transform: translateY(4px);} to { opacity:1; transform:none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="phone"><div class="screen">
+    <div class="top"><div class="av">R</div><div><b id="dep">Depósito RevGás</b><small>atendimento automático</small></div></div>
+    <div class="msgs" id="msgs"></div>
+    <div class="bar"><input id="txt" placeholder="Digite uma mensagem" /><button id="send">Enviar</button></div>
+  </div></div>
+
+  <div class="side">
+    <div class="card">
+      <h2>Simulador de canal</h2>
+      <div class="cfg">
+        <label>Telefone (o canal informa)<input id="tel" value="86999990001" /></label>
+        <label>Nome no perfil (opcional)<input id="nome" placeholder="o canal pode mandar" /></label>
+        <button id="start">Nova conversa</button>
+      </div>
+      <div class="note">Esta tela é só um canal: a cada clique ou mensagem ela chama <b>POST /bot/conversa</b> e mostra o que o backend responder. Toda a lógica, os preços e as frases estão no backend. O Typebot, o Whaticket, o Telegram ou um site fazem exatamente a mesma chamada.</div>
+    </div>
+    <div class="card"><h2>Chamadas do canal para a API</h2><div class="log" id="log"></div></div>
+  </div>
+</div>
+
+<script>
+const qs = new URLSearchParams(location.search);
+let KEY = qs.get('key') || (()=>{ try { return localStorage.getItem('revgas-bot-key'); } catch { return null; } })();
+if (!KEY) { KEY = prompt('Chave do bot (x-api-key)', 'bot-demo-key') || ''; try { localStorage.setItem('revgas-bot-key', KEY); } catch {} }
+const SPEED = Number(qs.get('ritmo') || 1);
+
+const $ = (id) => document.getElementById(id);
+const msgs = $('msgs'), log = $('log');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SPEED));
+const hora = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;' })[c]);
+
+let S; // o canal só guarda o id da sessão: o estado da conversa fica no backend
+function novaSessao() { S = { sessao: 'sim-' + crypto.randomUUID(), telefone: $('tel').value.trim(), nome: $('nome').value.trim() || undefined, esperando: null }; }
+
+async function api(entrada) {
+  const body = { sessao: S.sessao, telefone: S.telefone || undefined, nome: S.nome, canal: 'SIMULADOR', entrada };
+  const r = await fetch('/api/v1/bot/conversa', { method: 'POST', headers: { 'x-api-key': KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  const el = document.createElement('div'); el.className = 'call';
+  const msg = (j.mensagem || '').replace(/\n/g, ' ⏎ ');
+  el.innerHTML = `<div class="l1"><span class="m POST">POST</span><span class="p">/bot/conversa</span><span class="s ${r.ok ? 'ok' : 'err'}">${r.status}</span></div>`
+    + `<pre>→ entrada: ${esc(JSON.stringify(entrada ?? ''))}</pre><pre>← ${esc(msg.length > 140 ? msg.slice(0, 140) + '…' : msg)}</pre>`
+    + (j.ids?.length ? `<pre>← botões: ${esc(j.ids.join(', '))}</pre>` : j.esperando ? `<pre>← esperando: ${esc(j.esperando)}</pre>` : '');
+  log.appendChild(el); log.scrollTop = log.scrollHeight;
+  return j;
+}
+
+function bolha(texto, lado = 'in') {
+  if (!texto) return;
+  const d = document.createElement('div'); d.className = 'b ' + lado;
+  d.innerHTML = esc(texto) + `<span class="t">${hora()}</span>`;
+  msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+}
+async function digitando(texto) {
+  const t = document.createElement('div'); t.className = 'typing'; t.textContent = 'digitando…';
+  msgs.appendChild(t); msgs.scrollTop = msgs.scrollHeight;
+  await sleep(Math.min(350 + (texto || '').length * 6, 1100)); t.remove();
+}
+
+// O laço inteiro do canal: manda a entrada, mostra a mensagem, desenha os botões.
+async function enviar(entrada) {
+  const r = await api(entrada);
+  await digitando(r.mensagem); bolha(r.mensagem || 'Erro', 'in');
+  S.esperando = r.esperando;
+  if (r.esperando === 'botao') {
+    const box = document.createElement('div'); box.className = 'btns';
+    r.botoes.forEach((b) => {
+      const btn = document.createElement('button'); btn.textContent = b.texto;
+      btn.onclick = () => { box.querySelectorAll('button').forEach((x) => (x.disabled = true)); bolha(b.texto, 'out'); enviar(b.id); };
+      box.appendChild(btn);
+    });
+    msgs.appendChild(box); msgs.scrollTop = msgs.scrollHeight;
+  } else if (r.esperando === 'texto') { $('txt').focus(); }
+}
+
+function enviarTexto() {
+  const t = $('txt').value.trim(); if (!t) return; $('txt').value = '';
+  msgs.querySelectorAll('.btns button').forEach((x) => (x.disabled = true));
+  bolha(t, 'out'); enviar(t);
+}
+$('send').onclick = enviarTexto;
+$('txt').onkeydown = (e) => { if (e.key === 'Enter') enviarTexto(); };
+$('start').onclick = () => { msgs.innerHTML = ''; log.innerHTML = ''; novaSessao(); bolha('Oi', 'out'); enviar('oi'); };
+
+novaSessao();
+</script>
+</body>
+</html>

@@ -1,0 +1,347 @@
+{
+  "version": "6",
+  "id": "4gpywssbzrad5sowomqigct2",
+  "name": "RevGás · Pedido de gás e água",
+  "events": [
+    {
+      "id": "iqk2919ahej8cx9j1ictxcwn",
+      "outgoingEdgeId": "pgw90jpkl0blv0prkgyc4om3",
+      "graphCoordinates": {
+        "x": -300,
+        "y": 0
+      },
+      "type": "start"
+    }
+  ],
+  "groups": [
+    {
+      "id": "dkyayq3s195jmsnd8dudd467",
+      "title": "Configuração",
+      "graphCoordinates": {
+        "x": 0,
+        "y": 0
+      },
+      "blocks": [
+        {
+          "id": "wtoobmzvrerw6z8vbhqlqcg1",
+          "type": "Set variable",
+          "options": {
+            "variableId": "hbrpoig8f1cbfno6b9m80o2r",
+            "expressionToEvaluate": "https://SEU-ENDERECO-DA-API"
+          }
+        },
+        {
+          "id": "wu16hymqc1a78mx1evuht6t0",
+          "type": "Set variable",
+          "options": {
+            "variableId": "ak1vrjnvgfygwwqc38hyf9sx",
+            "expressionToEvaluate": "bot-demo-key"
+          }
+        },
+        {
+          "id": "uzs9im0yltz9atsn1u322n64",
+          "type": "Set variable",
+          "options": {
+            "variableId": "mecosfogyr3xkxwnrek8pk3y",
+            "type": "Random ID"
+          }
+        },
+        {
+          "id": "kfs6vfptomjbcp4e30my5zpj",
+          "type": "Set variable",
+          "options": {
+            "variableId": "1zxoi65fdhjk1eyy37q9ah8r",
+            "expressionToEvaluate": "oi"
+          },
+          "outgoingEdgeId": "ag1ol73d9ph3i379u26192k4"
+        }
+      ]
+    },
+    {
+      "id": "kd6fleepzhpcf07uqnupqzit",
+      "title": "Backend (POST /bot/conversa)",
+      "graphCoordinates": {
+        "x": 420,
+        "y": 0
+      },
+      "blocks": [
+        {
+          "id": "2qpr75pr2esprvu8fijoyjne",
+          "type": "Webhook",
+          "options": {
+            "responseVariableMapping": [
+              {
+                "id": "jedkts2h3tzr6852fc1uqbfo",
+                "variableId": "vhs1k3aq6l6gt6mjxk87au5b",
+                "bodyPath": "data.mensagem"
+              },
+              {
+                "id": "brcl472rl15f4w0vugkv05sz",
+                "variableId": "hxtpdpff5e8ii49kq71n8mtz",
+                "bodyPath": "data.opcoes"
+              },
+              {
+                "id": "9c3fuquhz6a830dm7x52dnr9",
+                "variableId": "x272hpoevb9ooaedoecve6pr",
+                "bodyPath": "data.ids"
+              },
+              {
+                "id": "is25hbpkt9a90foh3hj5s6r0",
+                "variableId": "5n8i4p40mgg1w103dgdzvgpm",
+                "bodyPath": "data.esperando"
+              }
+            ],
+            "isCustomBody": true,
+            "webhook": {
+              "method": "POST",
+              "url": "{{API_URL}}/api/v1/bot/conversa",
+              "headers": [
+                {
+                  "id": "44p39jym6ier0v6rast5j284",
+                  "key": "x-api-key",
+                  "value": "{{API_KEY}}"
+                },
+                {
+                  "id": "wv98y3umpyo0cu4yyj5ci6vg",
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"sessao\": \"{{Sessao}}\",\n  \"telefone\": \"{{Telefone}}\",\n  \"entrada\": \"{{Entrada}}\",\n  \"canal\": \"TYPEBOT\"\n}"
+            }
+          }
+        },
+        {
+          "id": "00v830dn0yby4awty088o5or",
+          "type": "text",
+          "content": {
+            "richText": [
+              {
+                "type": "p",
+                "children": [
+                  {
+                    "text": "{{Mensagem}}"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "15byvzk3i8bzbf1i3ldqyun3",
+          "type": "Condition",
+          "items": [
+            {
+              "id": "uvyr0qf4b8dwoecbpmbjpi4h",
+              "outgoingEdgeId": "e6va05g1x3j1l7r8431rupfr",
+              "content": {
+                "comparisons": [
+                  {
+                    "id": "2g73aj0je4qvzfv8yu58ceps",
+                    "variableId": "5n8i4p40mgg1w103dgdzvgpm",
+                    "comparisonOperator": "Equal to",
+                    "value": "botao"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "n3qxkhktgbtyzmepgthcw81x",
+              "outgoingEdgeId": "2p3yvb5ul5nwqvrr9a7mfp05",
+              "content": {
+                "comparisons": [
+                  {
+                    "id": "of1gg2ktbcudswx1jp70lklf",
+                    "variableId": "5n8i4p40mgg1w103dgdzvgpm",
+                    "comparisonOperator": "Equal to",
+                    "value": "texto"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "3uea3ge8n6qiwepxsk28t7a9",
+      "title": "Botões do backend",
+      "graphCoordinates": {
+        "x": 860,
+        "y": -120
+      },
+      "blocks": [
+        {
+          "id": "9p452bfsozptx497w19vw3rt",
+          "type": "choice input",
+          "items": [
+            {
+              "id": "yp5jo3q3qa3s8ke2wt1q3tmy",
+              "content": "Click to edit"
+            }
+          ],
+          "options": {
+            "variableId": "m82i1lr3pe29gd8afpk054nz",
+            "dynamicVariableId": "hxtpdpff5e8ii49kq71n8mtz"
+          }
+        },
+        {
+          "id": "qohmuh8lmn4r7sgmsoxlta8i",
+          "outgoingEdgeId": "rcd9si5gas442vldq4hez5ed",
+          "type": "Set variable",
+          "options": {
+            "variableId": "1zxoi65fdhjk1eyy37q9ah8r",
+            "type": "Map item with same index",
+            "mapListItemParams": {
+              "baseItemVariableId": "m82i1lr3pe29gd8afpk054nz",
+              "baseListVariableId": "hxtpdpff5e8ii49kq71n8mtz",
+              "targetListVariableId": "x272hpoevb9ooaedoecve6pr"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tgiqhg9jrsnvnq65qdf1rcav",
+      "title": "Texto do cliente",
+      "graphCoordinates": {
+        "x": 860,
+        "y": 240
+      },
+      "blocks": [
+        {
+          "id": "jjtfph90o7y22t1tdgnnqfkp",
+          "outgoingEdgeId": "l9eka024scoss3eoqm1h8ojr",
+          "type": "text input",
+          "options": {
+            "variableId": "1zxoi65fdhjk1eyy37q9ah8r"
+          }
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "pgw90jpkl0blv0prkgyc4om3",
+      "from": {
+        "eventId": "iqk2919ahej8cx9j1ictxcwn"
+      },
+      "to": {
+        "groupId": "dkyayq3s195jmsnd8dudd467"
+      }
+    },
+    {
+      "id": "ag1ol73d9ph3i379u26192k4",
+      "from": {
+        "blockId": "kfs6vfptomjbcp4e30my5zpj"
+      },
+      "to": {
+        "groupId": "kd6fleepzhpcf07uqnupqzit"
+      }
+    },
+    {
+      "id": "e6va05g1x3j1l7r8431rupfr",
+      "from": {
+        "blockId": "15byvzk3i8bzbf1i3ldqyun3",
+        "itemId": "uvyr0qf4b8dwoecbpmbjpi4h"
+      },
+      "to": {
+        "groupId": "3uea3ge8n6qiwepxsk28t7a9"
+      }
+    },
+    {
+      "id": "2p3yvb5ul5nwqvrr9a7mfp05",
+      "from": {
+        "blockId": "15byvzk3i8bzbf1i3ldqyun3",
+        "itemId": "n3qxkhktgbtyzmepgthcw81x"
+      },
+      "to": {
+        "groupId": "tgiqhg9jrsnvnq65qdf1rcav"
+      }
+    },
+    {
+      "id": "rcd9si5gas442vldq4hez5ed",
+      "from": {
+        "blockId": "qohmuh8lmn4r7sgmsoxlta8i"
+      },
+      "to": {
+        "groupId": "kd6fleepzhpcf07uqnupqzit"
+      }
+    },
+    {
+      "id": "l9eka024scoss3eoqm1h8ojr",
+      "from": {
+        "blockId": "jjtfph90o7y22t1tdgnnqfkp"
+      },
+      "to": {
+        "groupId": "kd6fleepzhpcf07uqnupqzit"
+      }
+    }
+  ],
+  "variables": [
+    {
+      "id": "hbrpoig8f1cbfno6b9m80o2r",
+      "name": "API_URL",
+      "isSessionVariable": true
+    },
+    {
+      "id": "ak1vrjnvgfygwwqc38hyf9sx",
+      "name": "API_KEY",
+      "isSessionVariable": true
+    },
+    {
+      "id": "mecosfogyr3xkxwnrek8pk3y",
+      "name": "Sessao",
+      "isSessionVariable": true
+    },
+    {
+      "id": "r9oudocuzrenun5z3jqip98q",
+      "name": "Telefone",
+      "isSessionVariable": true
+    },
+    {
+      "id": "1zxoi65fdhjk1eyy37q9ah8r",
+      "name": "Entrada",
+      "isSessionVariable": true
+    },
+    {
+      "id": "vhs1k3aq6l6gt6mjxk87au5b",
+      "name": "Mensagem",
+      "isSessionVariable": true
+    },
+    {
+      "id": "hxtpdpff5e8ii49kq71n8mtz",
+      "name": "Opcoes",
+      "isSessionVariable": true
+    },
+    {
+      "id": "x272hpoevb9ooaedoecve6pr",
+      "name": "Ids",
+      "isSessionVariable": true
+    },
+    {
+      "id": "5n8i4p40mgg1w103dgdzvgpm",
+      "name": "Esperando",
+      "isSessionVariable": true
+    },
+    {
+      "id": "m82i1lr3pe29gd8afpk054nz",
+      "name": "Escolha",
+      "isSessionVariable": true
+    }
+  ],
+  "theme": {},
+  "selectedThemeTemplateId": null,
+  "settings": {},
+  "createdAt": "2026-11-26T21:00:00.000Z",
+  "updatedAt": "2026-11-26T21:00:00.000Z",
+  "icon": "🔥",
+  "folderId": null,
+  "publicId": null,
+  "customDomain": null,
+  "workspaceId": "proDAiwFKrJpczaTSmUavGwL",
+  "resultsTablePreferences": null,
+  "isArchived": false,
+  "isClosed": false,
+  "whatsAppCredentialsId": null
+}

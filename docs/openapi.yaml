@@ -1,0 +1,203 @@
+openapi: 3.0.3
+info:
+  title: RevGás Pedidos API
+  version: 1.0.0
+  description: |
+    Backend de pedidos de gás e água, **independente de canal**, integrado ao ERP RevGás.
+
+    - **Canal** (Typebot, Whaticket/n8n, Telegram, site): rotas `/bot/*` com a chave do bot.
+      Toda resposta traz `mensagem` (texto pronto, na linguagem do depósito) e `botoes`.
+    - **Gestor**: rotas `/admin/*` com a chave de admin.
+
+    O jeito mais simples de ligar um canal é o **motor de conversa** (`POST /bot/conversa`):
+    o canal só repassa o que o cliente clicou ou digitou.
+servers:
+  - url: /api/v1
+security:
+  - ChaveApi: []
+tags:
+  - name: Conversa (qualquer canal)
+  - name: Etapas (app/site próprio)
+  - name: Gestor
+paths:
+  /bot/conversa:
+    post:
+      tags: [Conversa (qualquer canal)]
+      summary: Motor de conversa — manda o que o cliente clicou/digitou, recebe a próxima mensagem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sessao]
+              properties:
+                sessao: { type: string, description: 'Id da conversa no canal (sessão do Typebot, id do ticket…)' }
+                telefone: { type: string, description: 'Se o canal souber (WhatsApp). Se não vier, o bot pergunta.' }
+                nome: { type: string, description: 'Nome do perfil, se o canal souber' }
+                canal: { type: string, example: TYPEBOT }
+                entrada: { type: string, description: 'id do botão clicado ou texto digitado' }
+            examples:
+              inicio: { value: { sessao: 'abc123', telefone: '86999990001', entrada: 'oi', canal: 'TYPEBOT' } }
+              botao: { value: { sessao: 'abc123', entrada: 'GAS' } }
+              texto: { value: { sessao: 'abc123', entrada: 'Rua Doutor Ernani Araújo, 2929, São João' } }
+      responses:
+        '200':
+          description: Próxima mensagem
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RespostaConversa' }
+  /bot/inicio:
+    post:
+      tags: [Etapas (app/site próprio)]
+      summary: Saudação; reconhece cliente, pedido em andamento e "o de sempre"
+      requestBody: { content: { application/json: { schema: { type: object, required: [telefone], properties: { telefone: { type: string }, nome: { type: string } } } } } }
+      responses: { '200': { description: OK } }
+  /bot/produtos:
+    get:
+      tags: [Etapas (app/site próprio)]
+      summary: Produtos com preço, em botões
+      parameters: [{ in: query, name: tipo, required: true, schema: { type: string, enum: [GAS, AGUA] } }]
+      responses: { '200': { description: OK } }
+  /bot/item:
+    post:
+      tags: [Etapas (app/site próprio)]
+      summary: Valida a quantidade e pergunta do casco (gás)
+      requestBody: { content: { application/json: { schema: { type: object, properties: { produto: { type: string, example: P13 }, quantidade: { type: integer, example: 1 } } } } } }
+      responses: { '200': { description: OK } }
+  /bot/endereco:
+    get:
+      tags: [Etapas (app/site próprio)]
+      summary: Confirma o endereço salvo ou pede um novo
+      parameters: [{ in: query, name: telefone, required: true, schema: { type: string } }]
+      responses: { '200': { description: OK } }
+  /bot/carrinho:
+    post:
+      tags: [Etapas (app/site próprio)]
+      summary: Total, formas de pagamento e sugestões de troco
+      requestBody: { content: { application/json: { schema: { type: object, properties: { itens: { type: array, items: { $ref: '#/components/schemas/Item' } } } } } } }
+      responses: { '200': { description: OK } }
+  /bot/resumo:
+    post:
+      tags: [Etapas (app/site próprio)]
+      summary: Resumo para o cliente conferir
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/Pedido' } } } }
+      responses: { '200': { description: OK }, '422': { description: Endereço ou troco inválido (com mensagem pronta) } }
+  /bot/pedidos:
+    post:
+      tags: [Etapas (app/site próprio)]
+      summary: Cria o pedido e a venda no ERP RevGás (idempotente pela chave)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/Pedido'
+                - type: object
+                  required: [chave]
+                  properties:
+                    chave: { type: string, description: 'Mesma chave = mesmo pedido (clique repetido não duplica)' }
+                    adicional: { type: boolean, description: 'Já tem pedido em andamento e quer pedir mais' }
+                    canal: { type: string }
+      responses:
+        '201': { description: Pedido criado }
+        '200': { description: Já existia (mesma chave) }
+        '409': { description: 'Fechado ou pedido em andamento (com mensagem pronta)' }
+        '502': { description: 'ERP recusou: pedido FALHOU, pode tentar de novo' }
+        '504': { description: 'ERP não respondeu: pedido em VERIFICAR, não repetir' }
+  /bot/repetir:
+    post:
+      tags: [Etapas (app/site próprio)]
+      summary: Monta "o de sempre" a partir do último pedido
+      requestBody: { content: { application/json: { schema: { type: object, properties: { telefone: { type: string } } } } } }
+      responses: { '200': { description: OK } }
+  /bot/status:
+    get:
+      tags: [Etapas (app/site próprio)]
+      summary: '"Cadê meu pedido?" — status real no ERP'
+      parameters: [{ in: query, name: telefone, required: true, schema: { type: string } }]
+      responses: { '200': { description: OK } }
+  /bot/cancelar:
+    post:
+      tags: [Etapas (app/site próprio)]
+      summary: Cancela o pedido em andamento (só antes de um entregador pegar)
+      requestBody: { content: { application/json: { schema: { type: object, properties: { telefone: { type: string } } } } } }
+      responses: { '200': { description: OK }, '409': { description: Já está com o entregador } }
+  /admin/pedidos:
+    get:
+      tags: [Gestor]
+      summary: Lista de pedidos
+      parameters:
+        - { in: query, name: etapa, schema: { type: string, enum: [RECEBIDO, COM_ENTREGADOR, A_CAMINHO, ENTREGUE, CANCELADO, FALHOU, VERIFICAR] } }
+        - { in: query, name: telefone, schema: { type: string } }
+        - { in: query, name: limite, schema: { type: integer, default: 50 } }
+      responses: { '200': { description: OK } }
+  /admin/pedidos/{id}:
+    get:
+      tags: [Gestor]
+      summary: Detalhe do pedido
+      parameters: [{ in: path, name: id, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: OK } }
+  /admin/pedidos/{id}/cancelar:
+    post:
+      tags: [Gestor]
+      summary: Cancela no ERP
+      parameters: [{ in: path, name: id, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: OK } }
+  /admin/resumo:
+    get:
+      tags: [Gestor]
+      summary: Números do dia — pedidos, faturamento, ticket, tempo até entregar, por produto/pagamento/canal
+      responses: { '200': { description: OK } }
+  /admin/produtos/{id}:
+    put:
+      tags: [Gestor]
+      summary: Muda preço, preço do casco ou ativa/desativa (o bot usa na hora)
+      parameters: [{ in: path, name: id, required: true, schema: { type: string, example: P13 } }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { preco: { type: number }, preco_vasilhame: { type: number }, ativo: { type: boolean } } } } } }
+      responses: { '200': { description: OK } }
+  /admin/integracao:
+    get:
+      tags: [Gestor]
+      summary: O que a KEY da RevGás libera (vendas / clientes) e como o backend se comporta
+      responses: { '200': { description: OK } }
+components:
+  securitySchemes:
+    ChaveApi: { type: apiKey, in: header, name: x-api-key }
+  schemas:
+    Botao:
+      type: object
+      properties: { id: { type: string }, texto: { type: string } }
+    RespostaConversa:
+      type: object
+      properties:
+        mensagem: { type: string }
+        botoes: { type: array, items: { $ref: '#/components/schemas/Botao' } }
+        opcoes: { type: array, items: { type: string } }
+        ids: { type: array, items: { type: string } }
+        esperando: { type: string, enum: [botao, texto, fim] }
+        etapa: { type: string }
+        transferirParaHumano: { type: boolean }
+    Item:
+      type: object
+      required: [produto, quantidade]
+      properties:
+        produto: { type: string, example: P13 }
+        quantidade: { type: integer, example: 1 }
+        temVasilhame: { type: boolean, description: 'false = vende o casco junto' }
+    Pedido:
+      type: object
+      required: [telefone, itens, pagamento]
+      properties:
+        telefone: { type: string }
+        nome: { type: string }
+        itens: { type: array, items: { $ref: '#/components/schemas/Item' } }
+        endereco:
+          type: object
+          description: Se não vier, usa o último endereço do cliente
+          properties: { rua: { type: string }, numero: { type: string }, bairro: { type: string }, referencia: { type: string } }
+        pagamento:
+          type: object
+          properties:
+            forma: { type: string, enum: [PIX, DINHEIRO, DEBITO, CREDITO] }
+            trocoPara: { type: number }
