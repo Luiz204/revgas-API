@@ -3,7 +3,15 @@
   "buildCommand": "npm run build",
   "outputDirectory": "public",
   "functions": {
-    "api/index.js": { "includeFiles": "{dist,docs,public}/**", "maxDuration": 30 }
+    "api/index.js": {
+      "includeFiles": "{dist,docs,public,node_modules/swagger-ui-dist}/**",
+      "maxDuration": 30
+    }
   },
-  "rewrites": [{ "source": "/(.*)", "destination": "/api" }]
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api"
+    }
+  ]
 }

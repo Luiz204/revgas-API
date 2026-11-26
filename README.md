@@ -8,6 +8,13 @@ acompanhamento da entrega.
 > O canal não importa. O cliente diz "Oi, o gás!" por onde quiser, o canal repassa para esta
 > API, e a API conversa com o ERP RevGás usando a KEY de acesso a **Vendas** e **Clientes**.
 
+**No ar:** [revgas-pedidos-api.vercel.app](https://revgas-pedidos-api.vercel.app) ·
+[simulador](https://revgas-pedidos-api.vercel.app/chat.html) ·
+[painel](https://revgas-pedidos-api.vercel.app/painel.html) ·
+[documentação](https://revgas-pedidos-api.vercel.app/docs)
+(as chaves de acesso ficam nas variáveis de ambiente da Vercel; a página pede a chave ao abrir).
+Rodando com o ERP **simulado**: nenhuma venda vai para a RevGás de verdade.
+
 ```
  Cliente ── WhatsApp / Typebot / Telegram / IG / site ──►  RevGás Pedidos API  ◄──► ERP RevGás
  "Oi, o gás!"              (só repassa)                     (toda a lógica)        KEY → Vendas
@@ -106,6 +113,16 @@ $env:REVGAS_API_KEY="<sua chave>"; npm run revgas:check
 Para usar o ERP real: `REVGAS_MODE=live`, `REVGAS_API_KEY=<chave>` e mantenha
 `REVGAS_BROADCAST=NONE` enquanto for teste.
 
+## Deploy (Vercel + Neon)
+
+- `api/index.js` é a entrada da função serverless; aplica as migrações no primeiro acesso
+  (com trava no banco) e usa o app Express compilado em `dist/`.
+- Variáveis: `DATABASE_URL` (Neon, conexão *pooler*), `BOT_API_KEYS`, `ADMIN_API_KEYS`,
+  `REVGAS_MODE=mock`, `MOCK_STORE=db` (o ERP simulado guarda as vendas no banco, porque a
+  memória não sobrevive entre requisições), `PG_POOL_MAX=3`, `SYNC_ENABLED=false`
+  (o status é buscado quando o cliente ou o painel pedem).
+- Todo push na `main` publica de novo. O CI do GitHub Actions roda os testes em cada push.
+
 ## Estrutura
 
 ```
@@ -116,6 +133,7 @@ src/
   http/          rotas e erros
   db/migrations  tabelas: clientes, produtos, pedidos, pedido_itens, conversas
 public/          simulador de canal (chat.html) e painel do gestor (painel.html)
+api/             entrada serverless da Vercel
 typebot/         fluxo pronto para importar no Typebot
 tests/           59 testes: fluxo completo, regras, conversa por botão e por texto, linguagem, cliente HTTP
 ```

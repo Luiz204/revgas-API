@@ -22,7 +22,10 @@ Preço, cardápio, regras do depósito, endereço salvo, "o de sempre", status d
 
 ## 1. Deixe a API acessível na internet
 
-O Typebot roda nos servidores dele, então ele **não enxerga `localhost`**. Escolha uma opção:
+O Typebot roda nos servidores dele, então ele **não enxerga `localhost`**.
+
+**A API já está publicada em `https://revgas-pedidos-api.vercel.app`**: use esse endereço e
+pule para o passo 2. As outras opções servem para rodar a sua própria cópia:
 
 - **Túnel do seu computador (mais rápido para a apresentação):**
   ```
@@ -42,8 +45,8 @@ No grupo **Configuração**, edite os dois primeiros blocos:
 
 | Variável | Valor |
 |---|---|
-| `API_URL` | o endereço do passo 1, **sem barra no final** (ex.: `https://abc.trycloudflare.com`) |
-| `API_KEY` | uma das chaves de `BOT_API_KEYS` do `.env` (padrão: `bot-demo-key`) |
+| `API_URL` | `https://revgas-pedidos-api.vercel.app` (ou o endereço do seu túnel), **sem barra no final** |
+| `API_KEY` | a chave do bot: `BOT_API_KEYS` na Vercel, ou `bot-demo-key` rodando localmente |
 
 Clique em **Test** e converse. Para mostrar o painel ao mesmo tempo, abra
 `http://localhost:3333/painel.html`.
